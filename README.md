@@ -7,14 +7,18 @@ LinkedIn's official API. Posts come from a queue of files you (or an AI) write. 
 ```
 ./autopost.sh status        # what's connected, what's next, how many posts are queued
 ./autopost.sh queue         # the queue, with estimated publish times
+./autopost.sh doctor        # checks the whole setup and says what to fix
 ```
+
+How it works inside: [HOW_IT_WORKS.md](HOW_IT_WORKS.md). Setting it up for someone else: open the
+folder in Claude Code and ask it to; [CLAUDE.md](CLAUDE.md) has the steps.
 
 ## 1. One-time LinkedIn setup
 
 1. https://www.linkedin.com/developers/apps → your app:
    - **Auth** tab → *Authorized redirect URLs* → add `http://localhost:8765/callback`
    - **Products** tab → add **Share on LinkedIn** and **Sign In with LinkedIn using OpenID Connect**
-2. Client ID / Secret go in `.env` (already done for the `default` profile).
+2. Client ID / Secret go in `.env` (copy `.env.example`, then `chmod 600 .env`).
 3. Log in: `./autopost.sh auth` → browser opens → **Allow**. The token is saved to
    `profiles/default/token.json` and posting starts at the next timer run (within 10 min).
 
@@ -42,6 +46,7 @@ The computer has to be on (and awake) for the timer to run. Missed runs catch up
 ## 3. Everyday commands
 
 ```
+./autopost.sh doctor                      # check Python, .env, the LinkedIn app, logins, timer
 ./autopost.sh status                      # all profiles at a glance
 ./autopost.sh queue [--full]              # queued posts + estimated times
 ./autopost.sh add "text..."               # queue a post (or --file post.md, or paste via stdin)
@@ -137,11 +142,13 @@ The Claude writer uses server-side refusal fallbacks (`fallbacks: "default"`); r
 
 ## 8. Troubleshooting
 
+Start with `./autopost.sh doctor`: it checks everything below and says what to fix.
+
 | Symptom | Fix |
 |---|---|
 | "The redirect_uri does not match the registered value" | add `http://localhost:8765/callback` in the app's Auth tab |
 | "Scope ... is not authorized" | add both products in the app's Products tab |
-| `auth`: "Port 8765 is busy" | a login page is already running: open http://localhost:8765, or `systemctl --user stop linkedin-autopost-login` |
+| `auth`: "Port 8765 is busy" | a login page is already running: open http://localhost:8765 (or stop the other `auth`) |
 | 401 / login expired | `./autopost.sh auth` |
 | 403 | the app lacks *Share on LinkedIn*, or the token lacks `w_member_social` |
 | 426 / version errors | handled automatically (tries recent `LinkedIn-Version`s); or set `linkedin.api_version` |
@@ -163,14 +170,29 @@ is off. Use **either** that **or** the local timer for a profile, never both (po
 It needs repo secrets `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`,
 `LINKEDIN_ACCESS_TOKEN_DEFAULT`, `LINKEDIN_TOKEN_EXPIRES_AT_DEFAULT`, `LINKEDIN_AUTHOR_URN_DEFAULT`
 (values from `profiles/default/token.json`) and optionally an AI key. The schedule there is
-commented out until you enable it.
+commented out until you enable it. It also needs the profile folder committed, which `.gitignore`
+prevents by default (personal profiles stay on each person's machine). Use it only in a private
+repository of your own, after deleting the `profiles/*` lines from `.gitignore` there.
 
 ## Setup from scratch (another machine)
 
+Easiest: open the folder in Claude Code and ask it to set things up ([CLAUDE.md](CLAUDE.md) has
+the steps, including macOS and Windows). By hand, on Linux:
+
 ```
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp .env.example .env              # fill in LinkedIn app credentials
-./autopost.sh auth                # log in
-deploy/install.sh                 # start the timer
+cp .env.example .env && chmod 600 .env   # fill in the LinkedIn app credentials
+./autopost.sh new-profile NAME           # then edit profiles/NAME/profile.toml + style.md
+./autopost.sh auth -p NAME               # log in
+./autopost.sh doctor                     # everything OK?
+deploy/install.sh                        # start the timer
 ```
+
+Never copy someone's whole folder: it holds their `.env` and LinkedIn login (`token.json`).
+[HOW_IT_WORKS.md](HOW_IT_WORKS.md#sharing-it-with-colleagues) shows how to make a clean copy.
+
+## Tests
+
+`.venv/bin/python tests/run_tests.py` runs offline checks of the scheduler, failure handling, text
+escaping, AI writer plumbing and login flow, against a fake LinkedIn and temporary profiles.
 # LinkedIn_Automation

@@ -1,0 +1,3 @@
+requests>=2.31
+anthropic>=2.0   # AI writer with Claude (optional)
+mcp>=2.0         # only needed for mcp_server.py (optional)

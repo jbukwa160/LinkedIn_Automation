@@ -1,0 +1,2 @@
+# One topic per line (or "type | topic"). "random" = the AI picks from style.md.
+random

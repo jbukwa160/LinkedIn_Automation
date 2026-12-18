@@ -1,0 +1,57 @@
+name: LinkedIn autopost (cloud runner, optional)
+
+# Use EITHER this workflow OR the local timer (deploy/install.sh) for a profile, never both,
+# or posts can go out twice. To turn the schedule on, uncomment the two "schedule" lines.
+on:
+  # schedule:
+  #   - cron: "*/30 * * * *"   # every 30 min; the profile's own schedule decides when to post
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report what would happen"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # commits queue/posted/state changes back to the repo
+
+concurrency:
+  group: linkedin-autopost
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests anthropic
+
+      - name: Publish what's due
+        env:
+          LINKEDIN_CLIENT_ID: ${{ secrets.LINKEDIN_CLIENT_ID }}
+          LINKEDIN_CLIENT_SECRET: ${{ secrets.LINKEDIN_CLIENT_SECRET }}
+          LINKEDIN_ACCESS_TOKEN_DEFAULT: ${{ secrets.LINKEDIN_ACCESS_TOKEN_DEFAULT }}
+          LINKEDIN_TOKEN_EXPIRES_AT_DEFAULT: ${{ secrets.LINKEDIN_TOKEN_EXPIRES_AT_DEFAULT }}
+          LINKEDIN_AUTHOR_URN_DEFAULT: ${{ secrets.LINKEDIN_AUTHOR_URN_DEFAULT }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AUTOPOST_NO_DESKTOP: "1"
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m autopost tick --dry-run
+          else
+            python -m autopost tick
+          fi
+
+      - name: Save queue + state
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "autopost-bot"
+          git config user.email "autopost-bot@users.noreply.github.com"
+          git add profiles
+          git diff --cached --quiet || git commit -m "autopost: update queue/state [skip ci]"
+          git push

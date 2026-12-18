@@ -1,0 +1,16 @@
+# secrets and per-machine files
+.env
+profiles/*/token.json
+profiles/*/.lock
+profiles/*/*.tmp
+profiles/*/*.corrupt.json
+logs/
+.venv/
+__pycache__/
+*.pyc
+
+# Personal profiles (posts, voice, schedule state) stay on each person's machine;
+# only the blank template is shared. For the GitHub Actions runner in a private repo
+# of your own, delete these two lines so your profile folder can be committed.
+profiles/*
+!profiles/_template/

@@ -1,0 +1,65 @@
+# ---------------------------------------------------------------------------
+# Profile template: copied by `./autopost.sh new-profile NAME`.
+#
+# Another account or another posting style = another profile:
+#     ./autopost.sh new-profile NAME
+# Only set what you want to change; anything left out uses the built-in
+# default (listed in autopost/config.py -> DEFAULTS).
+# ---------------------------------------------------------------------------
+
+enabled = true                     # false = the timer skips this profile
+display_name = "New profile"        # just a label for status output
+
+[linkedin]
+# Names of the .env variables that hold the LinkedIn app's credentials.
+# Different app for this profile? Add e.g. LINKEDIN_CLIENT_ID_2 to .env and point to it here.
+client_id_env = "LINKEDIN_CLIENT_ID"
+client_secret_env = "LINKEDIN_CLIENT_SECRET"
+visibility = "PUBLIC"              # PUBLIC (anyone) or CONNECTIONS (1st-degree only)
+# The account that posts is whoever logs in with:  ./autopost.sh auth -p <this profile's name>
+# To post as a Company Page instead (needs LinkedIn's Community Management API approval):
+# author_urn = "urn:li:organization:12345678"
+# scopes = "openid profile w_member_social w_organization_social"
+
+[schedule]
+min_hours = 2.0                    # after each post, wait a random time between min and max
+max_hours = 3.0
+active_hours = "07:00-24:00"       # only post inside these hours, e.g. "08:00-12:00, 17:00-22:00" or "always"
+days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]   # e.g. ["mon-fri"]
+timezone = "Europe/Sofia"
+max_posts_per_day = 10             # hard safety cap
+start_jitter_minutes = 40          # first post of the day goes out at a random minute after the window opens
+
+[content]
+# Where posts come from:
+#   queue_only     only post what's in queue/ (written by you, or by `generate`)
+#   queue_then_ai  post from queue/; when it's empty, the AI writes one (needs an AI key)
+source = "queue_then_ai"
+language = "English"
+max_hashtags = 3
+review_ai_posts = false            # true = AI posts land in drafts/ and wait until you move them to queue/
+
+# Mix of post types the AI writes (relative weights). Types are defined in
+# post_types/*.md. Put a file in profiles/<name>/post_types/ to override a type
+# for this profile only, or to add a new type, then list it here.
+[content.post_types]
+insight = 3
+tip = 3
+list = 2
+hot_take = 1
+question = 1
+myth_vs_reality = 1
+
+[ai]
+# Which AI writes posts when the queue runs dry. Add the matching key to .env.
+#   anthropic (ANTHROPIC_API_KEY)   openai (OPENAI_API_KEY)   gemini (GEMINI_API_KEY)
+#   openrouter | groq | deepseek | mistral | xai | ollama | lmstudio | custom (needs base_url) | none
+provider = "anthropic"
+model = "claude-opus-5-5"          # other providers: set the model name from their docs
+effort = "medium"                  # Anthropic only: low | medium | high
+# api_key_env = "MY_OTHER_KEY"     # read the key from a differently named .env variable
+# base_url = "https://..."         # for custom / self-hosted OpenAI-compatible endpoints
+
+[notifications]
+desktop = true                     # pop-up on this computer when something needs you (login, errors)
+on_post = true                     # ...and each time a post goes out
